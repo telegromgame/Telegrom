@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2c8fe8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Телегром">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232c8fe8'/%3E%3Ccircle cx='256' cy='256' r='132' fill='%23f2b53a'/%3E%3Ccircle cx='256' cy='256' r='96' fill='none' stroke='%23fff3c4' stroke-width='16'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232c8fe8'/%3E%3Ccircle cx='256' cy='256' r='132' fill='%23f2b53a'/%3E%3Ccircle cx='256' cy='256' r='96' fill='none' stroke='%23fff3c4' stroke-width='16'/%3E%3C/svg%3E">
+<title>Телегром Симулятор</title>
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f0f2f5; --fg:#0f1419; --muted:#707b87; --accent:#2c8fe8; --accent-fg:#fff;
+  --line:#e4e8ec; --chat:#cfe0ea; --in:#ffffff; --out:#dcf3c8; --good:#2fa84f; --bad:#e5484d;
+  --kb:rgba(38,58,78,.55); --tile-l:88%; --tile-l2:80%; --overlay:rgba(0,0,0,.45); --bar:#ffffff; --pill:#e6f1fd;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#17212b; --bg2:#0e1621; --fg:#f2f5f7; --muted:#7f91a4; --accent:#5eb5f7; --accent-fg:#0b1620;
+    --line:#0b121a; --chat:#0e1621; --in:#182533; --out:#2b5278; --good:#5fd07e; --bad:#ff7a7f;
+    --kb:rgba(20,32,46,.8); --tile-l:30%; --tile-l2:22%; --overlay:rgba(0,0,0,.6); --bar:#1f2e3f; --pill:#2b4259; color-scheme:dark; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg2);color:var(--fg);font:15px/1.35 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;justify-content:center}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+#app{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+#view{flex:1;overflow-y:auto;min-height:0}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:20px;font-weight:700}
+.chip{display:flex;align-items:center;gap:6px;background:var(--bg2);padding:6px 12px;border-radius:999px;font-weight:600}
+.coin{display:inline-block;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a0,#f2b53a 60%,#c98516);box-shadow:inset 0 0 0 .08em rgba(0,0,0,.14);vertical-align:-.14em}
+#tabbar{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;color:var(--muted);font-size:11px;position:relative}
+#tabbar button.on{color:var(--accent)}
+#tabbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{background:var(--accent);color:var(--accent-fg);border-radius:999px;font-size:12px;font-weight:700;min-width:21px;height:21px;padding:0 6px;display:inline-grid;place-items:center}
+#tabbar .badge{position:absolute;top:2px;left:calc(50% + 6px);font-size:10px;min-width:17px;height:17px}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;background:linear-gradient(135deg,hsl(var(--h) 70% 60%),hsl(calc(var(--h) + 30) 70% 46%))}
+.gt{display:grid;place-items:center;border-radius:28%;flex:none;background:linear-gradient(135deg,hsl(var(--h) 80% var(--tile-l)),hsl(calc(var(--h) + 25) 85% var(--tile-l2)))}
+.crow{display:flex;gap:12px;align-items:center;width:100%;padding:9px 16px;text-align:left}
+.crow:active{background:var(--bg2)}
+.cmid{flex:1;min-width:0}.cname{font-weight:600;display:flex;gap:6px;align-items:center}
+.cprev{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cside{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:44px}.ctime{font-size:12px;color:var(--muted)}
+.pin{font-size:11px;color:var(--muted);font-weight:400}
+.sec{padding:14px 16px 6px;font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.hero{margin:14px 16px;padding:20px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#2c8fe8,#1b5fb4)}
+.hero small{opacity:.85}.hero .big{font-size:40px;font-weight:700;display:flex;gap:10px;align-items:center;margin-top:2px}
+.stats{display:flex;gap:10px;padding:0 16px}.stat{flex:1;background:var(--bg2);border-radius:14px;padding:10px 12px}
+.stat small{color:var(--muted);display:block}.stat b{font-size:17px}
+.seg{display:flex;gap:6px;padding:12px 16px 4px;overflow-x:auto}
+.seg button{padding:6px 13px;border-radius:999px;background:var(--bg2);color:var(--muted);font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--accent);color:var(--accent-fg)}
+.trow{display:flex;gap:12px;align-items:center;padding:9px 16px}
+.trow .ti{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--bg2)}
+.trow .tm{flex:1;min-width:0}.trow .tm small{color:var(--muted)}
+.pos{color:var(--good);font-weight:700}.neg{color:var(--bad);font-weight:700}
+.empty{padding:36px 24px;text-align:center;color:var(--muted)}
+.pro{text-align:center;padding:22px 16px 8px}.pro h2{margin:10px 0 0;font-size:21px}.pro p{margin:2px 0 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:6px 16px}
+.icard{background:var(--bg2);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.icard small{color:var(--muted)}.tag{font-size:11px;font-weight:700;color:var(--accent)}
+.btn{display:block;width:calc(100% - 32px);margin:12px 16px;padding:12px;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;text-align:center}
+.btn.alt{background:var(--bg2);color:var(--fg)}.btn.dis{opacity:.45}.btn.sm{display:inline-block;width:auto;margin:0;padding:7px 14px}
+.lrow{display:flex;gap:12px;align-items:center;padding:8px 16px}.lrow .tm{flex:1;min-width:0}.lrow small{color:var(--muted)}
+#chatLayer{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--chat);z-index:20;animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.chead{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+.back{width:38px;height:38px;display:grid;place-items:center;color:var(--accent);font-size:26px}
+.chead .nm{font-weight:700;line-height:1.15}.chead small{color:var(--muted)}.chead small.typ{color:var(--accent)}
+.msgs{flex:1;overflow-y:auto;padding:8px 10px;background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.18) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.14) 0 2px,transparent 3px);background-size:60px 60px,90px 90px}
+.day{text-align:center;margin:10px 0 6px}.day span,.sys span{background:rgba(60,80,100,.4);color:#fff;font-size:12px;padding:3px 10px;border-radius:999px}
+.sys{text-align:center;margin:8px 0}
+.row{display:flex;margin:3px 0}.row.out{justify-content:flex-end}
+.bubble{max-width:84%;padding:7px 10px 5px;border-radius:14px;background:var(--in);box-shadow:0 1px 1px rgba(0,0,0,.12);word-wrap:break-word}
+.row.in .bubble{border-bottom-left-radius:4px}.row.out .bubble{background:var(--out);border-bottom-right-radius:4px}
+.bubble time{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:1px}
+.ocard{display:flex;gap:10px;align-items:center;margin:6px 0 2px;padding:8px;border-radius:12px;background:var(--bg2)}
+.ocard .oc{flex:1;min-width:0}.ocard small{color:var(--muted);display:block}
+.ocard .pr{font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap}
+.ost{font-size:12px;color:var(--muted);margin-top:3px}.ost.ok{color:var(--good);font-weight:600}
+.kb{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px;max-width:84%}
+.kb button{flex:1 1 40%;padding:9px 6px;border-radius:10px;background:var(--kb);color:#fff;font-weight:600}
+.kb button.dim{opacity:.6}
+.kb button.wide{flex:1 1 100%;background:var(--accent);color:var(--accent-fg)}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.cfoot{padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+#sheetLayer{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;background:var(--overlay);animation:fade .15s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-height:90%;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:8px 0 calc(14px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px)}to{transform:none}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet h3{margin:4px 16px 8px;font-size:18px}.sheet .sub{margin:0 16px 8px;color:var(--muted)}
+.tiles{display:flex;gap:8px;padding:0 16px;flex-wrap:wrap}.tiles .stat{min-width:90px}
+.range{width:calc(100% - 32px);margin:12px 16px 4px;accent-color:var(--accent)}
+.numrow{display:flex;gap:10px;align-items:center;padding:6px 16px}
+.numrow input[type=number]{flex:1;font:inherit;font-size:20px;font-weight:700;text-align:center;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0}
+.numrow button{width:44px;height:44px;border-radius:12px;background:var(--bg2);font-size:22px;font-weight:700}
+.tog{display:flex;gap:10px;align-items:flex-start;padding:8px 16px}.tog input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.hint{padding:0 16px;color:var(--muted);font-size:13px;min-height:18px}.hint.warn{color:var(--bad)}
+.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}.flat{color:var(--muted)}
+#toasts{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{pointer-events:auto;background:var(--bg);box-shadow:0 4px 18px rgba(0,0,0,.28);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;animation:drop .25s ease-out;text-align:left;width:100%}
+.toast b{display:block}.toast span{color:var(--muted);font-size:13px}
+@keyframes drop{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}
+#bonusLayer{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--overlay);padding:20px;animation:fade .2s}
+.bcard{background:var(--bg);border-radius:24px;padding:26px 22px 20px;text-align:center;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:pop .3s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.bcard .gift{font-size:54px}.bcard h2{margin:6px 0 8px}.bcard p{margin:0 0 12px;color:var(--muted)}
+.bcard .amt{font-size:24px;font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:center;justify-content:center}
+.bcard .btn{width:100%;margin:8px 0 0}
+.new{animation:msgin .24s ease-out}
+@keyframes msgin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+button{transition:transform .1s,opacity .15s}button:active{transform:scale(.97)}
+#chatLayer.out{animation:slideout .16s ease-in forwards}
+@keyframes slideout{to{transform:translateX(30px);opacity:0}}
+#view.fade{animation:fade .2s}
+.prevbox{margin:4px 16px 10px;padding:12px;border-radius:16px;background:var(--chat)}
+.okmark{width:64px;height:64px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:34px;margin:8px auto;animation:pop .3s}
+.okmark+h3{text-align:center}
+/* --- плавающая панель вкладок: мягкая форма и «пилюля», без стекла --- */
+#view{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+#tabbar{position:absolute;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:12;border:0;padding:6px;border-radius:34px;background:var(--bar);box-shadow:0 12px 32px rgba(10,30,60,.16),0 0 0 1px var(--line);--i:0}
+#tabbar .ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 3);border-radius:28px;background:var(--pill);transform:translateX(calc(var(--i) * 100%));transition:transform .5s cubic-bezier(.3,1.3,.45,1);z-index:0;pointer-events:none}
+#tabbar button{z-index:1;border-radius:28px;transition:color .3s,transform .15s}
+#tabbar button svg{transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+#tabbar button.on svg{transform:translateY(-1px) scale(1.1)}
+#tabbar button:active{transform:scale(.94)}
+.msgs{overscroll-behavior:contain}
+.cfoot{margin:6px 12px calc(10px + env(safe-area-inset-bottom,0px));padding:10px 14px;border:0;border-radius:22px;box-shadow:0 0 0 1px var(--line)}
+.chead{border-radius:0 0 22px 22px;border-bottom:0;box-shadow:0 4px 16px rgba(10,30,60,.08)}
+#chatLayer{animation:slide .38s cubic-bezier(.22,1,.36,1)}
+@keyframes slide{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+#chatLayer.out{animation:slideout .22s cubic-bezier(.4,0,1,1) forwards}
+@keyframes slideout{to{transform:translateX(30%);opacity:0}}
+#sheetLayer{animation:none}
+#sheetLayer.opening{animation:fade .25s ease-out}
+#sheetLayer.opening .sheet{animation:up .42s cubic-bezier(.22,1,.36,1)}
+#sheetLayer .sheet{animation:none;border-radius:28px 28px 0 0}
+#sheetLayer.closing{animation:fadeout .22s ease-in forwards}
+#sheetLayer.closing .sheet{animation:down .22s cubic-bezier(.4,0,1,1) forwards}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down{to{transform:translateY(100%)}}
+@keyframes fadeout{to{opacity:0}}
+.hero,.stat,.icard,.prevbox{border-radius:22px}
+.seg button{transition:background .25s,color .25s}
+.sale{display:flex;gap:12px;align-items:center;padding:9px 16px;animation:msgin .3s ease-out}
+.sale .tm{flex:1;min-width:0}.sale small{color:var(--muted)}
+.sale .res{text-align:right;white-space:nowrap}.sale .res b{display:block}
+.sumcard{margin:10px 16px 4px;padding:14px 16px;border-radius:22px;background:var(--bg2);display:flex;justify-content:space-between;align-items:center}
+.sumcard .v{font-size:24px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="view"></section>
+  <nav id="tabbar"><span class="ind"></span>
+    <button data-act="tab" data-id="chats"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Чаты</button>
+    <button data-act="tab" data-id="balance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.5-2.5 1.9-2.5.9-2.5 2 1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/></svg>Баланс</button>
+    <button data-act="tab" data-id="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Профиль</button>
+  </nav>
+  <div id="chatLayer" hidden></div>
+  <div id="sheetLayer" hidden></div>
+  <div id="bonusLayer" hidden></div>
+  <div id="toasts"></div>
+</div>
+<script>
+/* ============================================================
+   ТЕЛЕГРОМ СИМУЛЯТОР — структура кода:
+   1. НАСТРОЙКИ (CONFIG)    — цены, вероятности, интервалы
+   2. ДАННЫЕ                — подарки, продавцы, покупатели, фразы
+   3. СОСТОЯНИЕ И ДВИЖОК    — рынок, предложения, сделки, бонус
+   4. ИНТЕРФЕЙС             — экраны, чаты, окна
+   5. ДЕЙСТВИЯ И ЗАПУСК
+   ============================================================ */
+(() => {
+'use strict';
+
+/* ===================== 1. НАСТРОЙКИ ===================== */
+const CONFIG = {
+  storageKey: 'telegrom-sim-v1',
+  startBalance: 20,
+  currency: ['кружок', 'кружка', 'кружков'],
+  intervals: { sellerSec: 120, priceSec: 120, buyerSec: 90 },
+  firstSellerDelaySec: { mark: 90, alisa: 60 }, // когда продавцы впервые напишут после старта
+  sellerOfferTtlSec: 300,            // предложения продавцов живут 5 минут
+  sellerOffersPerCycle: [4, 6],      // от и до на каждого продавца (минимум 4)
+  buyerReplyDelaySec: [2, 7],        // задержка ответа покупателя
+  nudge: { afterSec: 240, max: 2, bumpChance: 0.4 }, // покупатель сам пишет, если вы молчите
+  listingDemand: {                   // как цена объявления влияет на скорость прихода покупателей
+    baseSec: 90,                     // при цене, равной рыночной, покупатель приходит примерно раз в столько секунд
+    exponent: 1.6,                   // чем больше число, тем сильнее цена влияет на скорость
+    minSpeed: 0.2, maxSpeed: 3,      // пределы: в 5 раз медленнее и в 3 раза быстрее
+    jitter: [0.75, 1.25]             // случайный разброс времени
+  },
+  maxMessagesPerChat: 500,
+  maxTx: 500,
+  priceChange: {                     // за цикл меняется цена ОДНОГО случайного подарка
+    table: [
+      { weight: 50, deltas: [1, 2] },
+      { weight: 20, deltas: [3, 4] },
+      { weight: 10, deltas: [5, 6] },
+      { weight: 5,  deltas: [7] },
+      { weight: 8,  deltas: [-1, -2] },   // остаток вероятностей: снижения и «без изменений»
+      { weight: 4,  deltas: [-3, -4] },
+      { weight: 3,  deltas: [0] }
+    ],
+    ceilingMult: 5, floorMult: 0.5, minPrice: 2, historyLimit: 80
+  },
+  negotiation: {
+    // Шанс согласиться на «Больше без торга» / «Цена окончательная» зависит от того,
+    // насколько цена игрока выше (+) или ниже (−) рыночной, в кружках. Берётся первая строка, где разница <= upTo.
+    // Второе условие: во сколько раз ваша окончательная цена выше предложения покупателя.
+    // Подарок за 16, покупатель предлагает 8 (в 2 раза меньше) → шанс 25%.
+    // Итоговый шанс = меньший из двух (по рынку и по разрыву с предложением).
+    finalAcceptByOffer: [
+      { upTo: 1.15,     chance: 0.80 },   // почти как у покупателя
+      { upTo: 1.35,     chance: 0.60 },
+      { upTo: 1.60,     chance: 0.45 },
+      { upTo: 1.99,     chance: 0.33 },
+      { upTo: Infinity, chance: 0.25 }    // цена в 2 и более раза выше предложения
+    ],
+    finalAcceptByMarket: [
+      { upTo: -1,       chance: 0.75 },   // дешевле рынка
+      { upTo: 0,        chance: 0.50 },   // по рынку
+      { upTo: 1,        chance: 0.45 },   // чуть дороже (+1)
+      { upTo: 3,        chance: 0.40 },   // немного дороже (+2, +3)
+      { upTo: 4,        chance: 0.32 },   // заметно дороже (+4)
+      { upTo: 6,        chance: 0.25 },   // сильно загнута цена (+5, +6)
+      { upTo: Infinity, chance: 0.15 }    // совсем неадекватная цена (+7 и больше)
+    ],
+    listedAutoBuyChance: 0.5         // быстрые покупатели сами покупают по цене объявления
+  },
+  chatCleanupSec: 8,                 // через сколько секунд после сделки чат с покупателем удаляется
+  bonus: { enabled: true, min: 6, max: 15, extra: 3, cooldownSec: 90, stuckDelaySec: 8 }
+};
+
+/* ===================== 2. ДАННЫЕ ===================== */
+const GIFTS = [
+  { id: 'balloon',   name: 'Шарик',      acc: 'шарик',      icon: '🎈', base: 7,  hue: 350 },
+  { id: 'heart',     name: 'Сердечко',   acc: 'сердечко',   icon: '💝', base: 9,  hue: 330 },
+  { id: 'bear',      name: 'Медвежонок', acc: 'медвежонка', icon: '🧸', base: 12, hue: 30 },
+  { id: 'box',       name: 'Подарок',    acc: 'подарок',    icon: '🎁', base: 15, hue: 270 },
+  { id: 'rose',      name: 'Роза',       acc: 'розу',       icon: '🌹', base: 18, hue: 0 },
+  { id: 'cake',      name: 'Торт',       acc: 'торт',       icon: '🎂', base: 22, hue: 40 },
+  { id: 'bouquet',   name: 'Букет',      acc: 'букет',      icon: '💐', base: 26, hue: 300 },
+  { id: 'champagne', name: 'Шампанское', acc: 'шампанское', icon: '🍾', base: 32, hue: 140 },
+  { id: 'cup',       name: 'Кубок',      acc: 'кубок',      icon: '🏆', base: 40, hue: 48 },
+  { id: 'ring',      name: 'Кольцо',     acc: 'кольцо',     icon: '💍', base: 55, hue: 200 },
+  { id: 'rocket',    name: 'Ракета',     acc: 'ракету',     icon: '🚀', base: 70, hue: 220 }
+];
+const GBY = Object.fromEntries(GIFTS.map(g => [g.id, g]));
+
+const MARKET = { name: 'Рынок подарков', av: '📈', hue: 150, handle: '@gift_market' };
+
+const SELLERS = [
+  { id: 'mark', name: 'Марк Подарков', handle: '@mark_gifts', av: 'МП', hue: 205, range: [0.9, 1.07], bias: 'cheap',
+    bio: 'Привет! Я Марк. Цены у меня ровные, без сюрпризов.',
+    intro: ['Новая подборка, пока горячо:', 'Обновил витрину, смотрите свежее.', 'Выложил подарки на 5 минут.'],
+    thanks: ['Передал подарок. Хорошей торговли!', 'Готово, подарок уже у вас.', 'Принято. Заходите ещё.'] },
+  { id: 'alisa', name: 'Алиса Находкина', handle: '@alisa_finds', av: 'АН', hue: 330, range: [0.7, 1.28], bias: 'premium',
+    bio: 'Алиса на связи. Редкие находки, иногда выгодно, иногда нет. Считайте сами.',
+    intro: ['Лови подборку, вдруг что-то зайдёт ✨', 'Сегодня пара интересных находок.', 'Только на 5 минут, не проморгай!'],
+    thanks: ['Спасибо! Скоро будет новая партия 😉', 'Ура, сделка! Приятно иметь дело.', 'Отправила! Заходи ещё.'] }
+];
+const SBY = Object.fromEntries(SELLERS.map(s => [s.id, s]));
+
+// openFrac — с какой доли рынка открывает торг; maxFrac — предел доли рынка (скрыт от игрока);
+// patience — сколько встречных выдержит; easy — шанс принять встречную; rejectProb — шанс уйти;
+// instant — соглашается сразу; autoBuy — сам покупает выставленный подарок по цене объявления.
+const BUYERS = [
+  { id: 'b1',  name: 'Артём Беляев',   handle: '@artem_bel',  av: 'АБ', hue: 210, tone: 'formal', openFrac: [.75,.9],  maxFrac: [.95,1.1],  patience: 3, easy: .4, rejectProb: .15 },
+  { id: 'b2',  name: 'Саша Ким',       handle: '@sasha_kim',  av: 'СК', hue: 120, tone: 'casual', openFrac: [.5,.7],   maxFrac: [.8,.95],   patience: 2, easy: .3, rejectProb: .5 },
+  { id: 'b3',  name: 'Лена Орлова',    handle: '@lena_orl',   av: '🦊', hue: 25,  tone: 'chatty', openFrac: [.95,1.1], maxFrac: [1.05,1.25],patience: 3, easy: .9, rejectProb: .05, instant: true, autoBuy: true },
+  { id: 'b4',  name: 'Макс',           handle: '@max_t',      av: 'М',  hue: 0,   tone: 'blunt',  openFrac: [.6,.8],   maxFrac: [.85,1],    patience: 4, easy: .25,rejectProb: .35 },
+  { id: 'b5',  name: 'Катя Мур',       handle: '@kate_mur',   av: '🐱', hue: 320, tone: 'chatty', openFrac: [.7,.85],  maxFrac: [.95,1.15], patience: 5, easy: .2, rejectProb: .1 },
+  { id: 'b6',  name: 'Игорь Савин',    handle: '@igor_savin', av: 'ИС', hue: 190, tone: 'formal', openFrac: [.9,1.05], maxFrac: [1,1.2],    patience: 3, easy: .8, rejectProb: .1 },
+  { id: 'b7',  name: 'Ника',           handle: '@nika_v',     av: 'Н',  hue: 280, tone: 'casual', openFrac: [.85,1],   maxFrac: [.95,1.1],  patience: 2, easy: .9, rejectProb: .1, instant: true, autoBuy: true },
+  { id: 'b8',  name: 'Влад Громов',    handle: '@vlad_g',     av: 'ВГ', hue: 15,  tone: 'blunt',  openFrac: [.55,.75], maxFrac: [.8,.95],   patience: 2, easy: .15,rejectProb: .7 },
+  { id: 'b9',  name: 'Оля Пчёлкина',   handle: '@olya_bee',   av: '🐝', hue: 50,  tone: 'chatty', openFrac: [.55,.75], maxFrac: [.9,1.05],  patience: 4, easy: .3, rejectProb: .2 },
+  { id: 'b10', name: 'Тимур Ахмедов',  handle: '@timur_a',    av: 'ТА', hue: 230, tone: 'formal', openFrac: [.65,.8],  maxFrac: [.95,1.1],  patience: 5, easy: .2, rejectProb: .1 },
+  { id: 'b11', name: 'Женя',           handle: '@zhenya_q',   av: 'Ж',  hue: 160, tone: 'casual', openFrac: [.9,1.05], maxFrac: [1,1.2],    patience: 3, easy: .7, rejectProb: .1 },
+  { id: 'b12', name: 'Соня Вега',      handle: '@sonya_vega', av: '🦉', hue: 300, tone: 'chatty', openFrac: [.6,.8],   maxFrac: [.85,1],    patience: 3, easy: .3, rejectProb: .55 }
+];
+const BBY = Object.fromEntries(BUYERS.map(b => [b.id, b]));
+
+// Фразы покупателей по манере общения. {gift} и {price} подставляются автоматически.
+const PH = {
+  formal: {
+    open: ['Добрый день! Меня интересует {gift}. Готов предложить {price}.', 'Здравствуйте. Хотел бы приобрести {gift} за {price}. Рассмотрите?', 'Добрый вечер! Могу взять {gift} за {price}.'],
+    counter: ['Хорошо, могу поднять до {price}.', 'Готов увеличить предложение до {price}.', 'Давайте встретимся посередине: {price}.'],
+    maxed: ['Увы, выше {price} не смогу. Это мой предел.', 'Моя окончательная цена — {price}.'],
+    bump: ['Подумал и готов поднять предложение до {price}.', 'Обдумал ещё раз: {price}. Устроит?'],
+    accept: ['Договорились, {price}. Спасибо за сделку!', 'Отлично, принимаю условия: {price}. Благодарю!'],
+    reject: ['К сожалению, это выше моего бюджета. Всего доброго.', 'Благодарю, но такая цена мне не подходит.'],
+    bye: ['Понял, спасибо за ответ.', 'Хорошо, благодарю за ответ.'],
+    nudge: ['Добрый день! Напоминаю о моём предложении.', 'Подскажите, вы рассмотрели моё предложение?']
+  },
+  casual: {
+    open: ['привет, возьму {gift} за {price}', 'хай) продаёшь {gift}? дам {price}', 'здарова, {gift} за {price} норм?'],
+    counter: ['ну ок, {price}', 'ладно, давай {price}', 'поднимаю до {price}, больше не дам'],
+    maxed: ['больше {price} не могу, сорян', '{price} и всё, это мой максимум'],
+    bump: ['ладно, накину — {price}', 'подумал, давай {price}'],
+    accept: ['ок, беру за {price}', 'по рукам, {price}'],
+    reject: ['не, дорого. удачи', 'это слишком, пока'],
+    bye: ['ок, бывай', 'ясно, ну ладно'],
+    nudge: ['ну чё, думаешь?', 'эй, ты тут?']
+  },
+  chatty: {
+    open: ['Приветик! 😊 Давно искал {gift}, дам {price}, договоримся?', 'О, у тебя есть {gift}! Ну наконец-то 😍 Предлагаю {price}!', 'Привет-привет! Хочу {gift}, как насчёт {price}? Очень нужно!'],
+    counter: ['Ой, ну ладно, уговорили 😄 {price}!', 'Давай так: {price}, и по рукам?', 'Хорошо-хорошо, {price}! Это уже почти мой предел 🙈'],
+    maxed: ['Ой, больше {price} правда не получится 🥲', 'Это мой потолок: {price}. Честно-честно!'],
+    bump: ['Знаешь, добавлю немного 😉 Теперь {price}!', 'Я тут подумала, ладно, {price}! Ну как?'],
+    accept: ['Ура, по рукам! {price} 🎉 Спасибо большое!', 'Супер! Беру за {price}, ты лучший 😍'],
+    reject: ['Ой, это для меня дороговато 😔 Если что, пиши!', 'Эх, не сойдёмся... Но спасибо, что ответил!'],
+    bye: ['Ничего, спасибо! Если передумаешь, пиши 🙌', 'Поняла 🥲 Удачи тебе!'],
+    nudge: ['Приветик, ты тут? 👀 Жду ответа!', 'Ну как, подумал? 😊']
+  },
+  blunt: {
+    open: ['{gift}. {price}. Да или нет.', 'Беру {gift} за {price}.', 'Продай {gift}, {price}.'],
+    counter: ['{price}. Это много.', 'Максимум {price}.', '{price} и всё.'],
+    maxed: ['{price}. Больше нет.', 'Моя цена {price}. Точка.'],
+    bump: ['Ладно. {price}.', '{price}. Последний раз.'],
+    accept: ['Беру. {price}.', 'Ок. Забираю за {price}.'],
+    reject: ['Нет.', 'Дорого. Пока.'],
+    bye: ['Ясно.', 'Понял.'],
+    nudge: ['Ответь.', 'Ну?']
+  }
+};
+
+/* ===================== утилиты ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const uid = p => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+function wpick(items, wf) {
+  const w = items.map(wf), t = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * t;
+  for (let i = 0; i < items.length; i++) { r -= w[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function plF(n, f) { n = Math.abs(n); const a = n % 10, b = n % 100; if (a === 1 && b !== 11) return f[0]; if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return f[1]; return f[2]; }
+const money = n => `${n} ${plF(n, CONFIG.currency)}`;
+const coin = '<i class="coin"></i>';
+const hm = ts => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+function dayLabel(ts) {
+  const now = Date.now();
+  if (sameDay(ts, now)) return 'Сегодня';
+  if (sameDay(ts, now - 864e5)) return 'Вчера';
+  return new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+}
+const shortTime = ts => sameDay(ts, Date.now()) ? hm(ts) : new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const gname = g => `${g.acc} ${g.icon}`;
+
+/* ===================== 3. СОСТОЯНИЕ И ДВИЖОК ===================== */
+let S;
+let dirty = false;
+const ui = { tab: 'chats', chat: null, sheet: null, balFilter: 'all' };
+const touch = () => { dirty = true; };
+
+function freshState() {
+  const t = Date.now();
+  const s = {
+    v: 1, createdAt: t, player: { name: 'Игрок', username: 'player_' + ri(1000, 9999) },
+    balance: CONFIG.startBalance, items: [], listings: [], offers: {}, deals: {}, chats: {},
+    prices: {}, history: {}, txs: [], queue: [], lastBuyerId: null, stats: { sold: 0, bought: 0 },
+    sales: [], next: { sellers: Object.fromEntries(SELLERS.map(x => [x.id, t + CONFIG.firstSellerDelaySec[x.id] * 1000])), buyer: t + CONFIG.intervals.buyerSec * 1000, price: t + CONFIG.intervals.priceSec * 1000 },
+    bonus: { lastAt: 0, pending: null, lowSince: null }
+  };
+  GIFTS.forEach(g => { s.prices[g.id] = g.base; s.history[g.id] = [{ t, p: g.base, d: 0 }]; });
+  s.chats.market = { id: 'market', kind: 'market', msgs: [], unread: 0, lastTs: t };
+  SELLERS.forEach(x => { s.chats['seller:' + x.id] = { id: 'seller:' + x.id, kind: 'seller', refId: x.id, msgs: [], unread: 0, lastTs: t }; });
+  s.txs.push({ id: 't0', ts: t, type: 'start', amount: CONFIG.startBalance, who: '' });
+  return s;
+}
+function seedChats() {
+  SELLERS.forEach(x => addMsg('seller:' + x.id, { from: 'in', kind: 'text', text: x.bio + ' Скоро выложу первые предложения.' }));
+  addMsg('market', { from: 'in', kind: 'text', text: 'Добро пожаловать на рынок подарков! Здесь видно, как меняются цены. Нажмите на карточку подарка, чтобы увидеть историю. Покупать можно у продавцов: Марк и Алиса выложат первые предложения в своих чатах совсем скоро.' });
+}
+function load() {
+  try { const raw = localStorage.getItem(CONFIG.storageKey); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) { if (!s.sales) s.sales = []; if (!s.next.sellers) { s.next.sellers = {}; SELLERS.forEach(x => { s.next.sellers[x.id] = s.next.seller || Date.now(); }); } return s; } } } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(S)); } catch (e) {} }
+
+function chatInfo(c) { return c.kind === 'market' ? MARKET : c.kind === 'seller' ? SBY[c.refId] : BBY[c.refId]; }
+function ensureBuyerChat(b) {
+  const id = 'buyer:' + b.id;
+  if (!S.chats[id]) S.chats[id] = { id, kind: 'buyer', refId: b.id, msgs: [], unread: 0, lastTs: 0 };
+  return S.chats[id];
+}
+function addMsg(chatId, m, opts = {}) {
+  const c = S.chats[chatId];
+  m.id = uid('m'); m.ts = Date.now();
+  c.msgs.push(m);
+  if (c.msgs.length > CONFIG.maxMessagesPerChat) c.msgs.splice(0, c.msgs.length - CONFIG.maxMessagesPerChat);
+  c.lastTs = m.ts;
+  const open = ui.chat === chatId;
+  if (m.from === 'in' && !open && !m.quiet) c.unread++;
+  if (opts.toast && !open) pushToast({ title: opts.toast.title, text: opts.toast.text, chatId });
+  touch();
+  return m;
+}
+function addTx(type, amount, giftId, who) {
+  S.txs.unshift({ id: uid('t'), ts: Date.now(), type, amount, giftId, who });
+  if (S.txs.length > CONFIG.maxTx) S.txs.length = CONFIG.maxTx;
+}
+const freeItems = () => S.items.filter(i => !i.dealId);
+const openDeals = () => Object.values(S.deals).filter(d => d.status === 'open');
+const priceNow = id => S.prices[id];
+
+/* ---- рынок: цена одного случайного подарка раз в цикл ---- */
+function priceCycle() {
+  const P = CONFIG.priceChange;
+  const g = pick(GIFTS), cur = S.prices[g.id];
+  let d = pick(wpick(P.table, r => r.weight).deltas);
+  const cap = Math.round(g.base * P.ceilingMult), floor = Math.max(P.minPrice, Math.round(g.base * P.floorMult));
+  if (cur + d > cap) d = -Math.abs(d) || -1;
+  if (cur + d < floor) d = Math.abs(d);
+  const next = cur + d;
+  S.prices[g.id] = next;
+  const h = S.history[g.id]; h.push({ t: Date.now(), p: next, d });
+  if (h.length > P.historyLimit) h.splice(0, h.length - P.historyLimit);
+  const word = d > 0 ? 'подорожал(а)' : d < 0 ? 'подешевел(а)' : 'без изменений';
+  addMsg('market', { from: 'in', kind: 'price', giftId: g.id, fromP: cur, toP: next, d, quiet: d === 0,
+    text: d === 0 ? `${g.icon} ${g.name}: цена не изменилась (${cur})` : `${g.icon} ${g.name}: ${cur} → ${next}` });
+}
+
+/* ---- продавцы ---- */
+function sellerCycle(sl) {
+  {
+    const chatId = 'seller:' + sl.id;
+    let base = 0;
+    if (!S.chats[chatId]) {          // чат появляется, когда продавец пишет впервые
+      S.chats[chatId] = { id: chatId, kind: 'seller', refId: sl.id, msgs: [], unread: 0, lastTs: Date.now() };
+      addMsg(chatId, { from: 'in', kind: 'text', text: sl.bio });
+      base = 1500;
+    }
+    const n = ri(CONFIG.sellerOffersPerCycle[0], CONFIG.sellerOffersPerCycle[1]);
+    const pool = GIFTS.slice(), chosen = [];
+    for (let i = 0; i < n && pool.length; i++) {
+      const g = wpick(pool, x => sl.bias === 'cheap' ? 100 / x.base : x.base);
+      chosen.push(g); pool.splice(pool.indexOf(g), 1);
+    }
+    S.queue.push({ at: Date.now() + base + 300, type: 'text', chatId, text: pick(sl.intro) });
+    chosen.forEach((g, i) => {
+      const price = Math.max(1, Math.round(S.prices[g.id] * rnd(sl.range[0], sl.range[1])));
+      S.queue.push({ at: Date.now() + base + 300 + 700 * (i + 1), type: 'soffer', chatId, sellerId: sl.id, giftId: g.id, price });
+    });
+    pushToast({ title: sl.name, text: `${n} ${plF(n, ['новое предложение', 'новых предложения', 'новых предложений'])}`, chatId });
+  }
+}
+function buyOffer(id) {
+  const o = S.offers[id];
+  if (!o || o.status !== 'active') return;
+  if (Date.now() >= o.expiresAt) { o.status = 'expired'; toastNote('Предложение истекло'); return commit(); }
+  if (S.balance < o.price) return toastNote('Не хватает кружков');
+  const g = GBY[o.giftId], sl = SBY[o.sellerId];
+  o.status = 'bought';
+  S.balance -= o.price; S.stats.bought++;
+  S.items.push({ uid: uid('i'), giftId: g.id, cost: o.price, boughtAt: Date.now(), from: sl.name, listed: false, dealId: null });
+  addTx('buy', -o.price, g.id, sl.name);
+  const chatId = 'seller:' + sl.id;
+  addMsg(chatId, { from: 'out', kind: 'text', text: `Беру ${g.icon} ${g.name} за ${money(o.price)}` });
+  S.queue.push({ at: Date.now() + ri(1, 3) * 1000, type: 'sellerSay', chatId, sellerId: sl.id });
+  commit();
+}
+/* ---- продажа, объявления ---- */
+function sellItem(item, price, who) {
+  const i = S.items.indexOf(item);
+  if (i < 0) return false;
+  S.items.splice(i, 1);
+  const li = S.listings.findIndex(l => l.itemUid === item.uid);
+  if (li >= 0) S.listings.splice(li, 1);
+  S.balance += price; S.stats.sold++;
+  addTx('sell', price, item.giftId, who);
+  S.sales.unshift({ id: uid('s'), ts: Date.now(), giftId: item.giftId, cost: item.cost, price, who });
+  if (S.sales.length > CONFIG.maxTx) S.sales.length = CONFIG.maxTx;
+  touch();
+  return true;
+}
+function createListing(itemUid, price) {
+  const it = S.items.find(i => i.uid === itemUid);
+  price = Math.round(price);
+  if (!it || it.listed || it.dealId || !(price >= 1 && price <= 9999)) return false;
+  it.listed = true;
+  S.listings.push({ id: uid('l'), itemUid, price, createdAt: Date.now() });
+  commit();
+  return true;
+}
+function cancelListing(itemUid) {
+  const it = S.items.find(i => i.uid === itemUid);
+  if (!it || !it.listed) return;
+  if (it.dealId) return toastNote('Сначала завершите переговоры');
+  S.listings = S.listings.filter(l => l.itemUid !== itemUid);
+  it.listed = false;
+  commit();
+}
+
+/* ---- покупатели и торг ---- */
+const say = (b, kind, vars) => pick(PH[b.tone][kind]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+const dealVars = (d, p) => ({ gift: gname(GBY[d.giftId]), price: money(p) });
+function closeDeal(d, status) {
+  d.status = status; d.currentMsg = null; d.reply = null;
+  const it = S.items.find(i => i.uid === d.itemUid);
+  if (it) it.dealId = null;
+  touch();
+}
+function postOffer(d, kind) {
+  const b = BBY[d.buyerId], g = GBY[d.giftId], chatId = 'buyer:' + d.buyerId, c = S.chats[chatId];
+  if (d.currentMsg) { const old = c.msgs.find(x => x.id === d.currentMsg); if (old) old.state = 'old'; }
+  const m = addMsg(chatId, { from: 'in', kind: 'boffer', dealId: d.id, price: d.offer, state: 'active', text: say(b, kind, dealVars(d, d.offer)) },
+    { toast: { title: b.name, text: `${money(d.offer)} за ${g.name}` } });
+  d.currentMsg = m.id; d.lastActivity = m.ts;
+}
+function demandSpeed(price, giftId) {
+  const D = CONFIG.listingDemand, r = Math.max(0.05, price / Math.max(1, S.prices[giftId]));
+  return Math.min(D.maxSpeed, Math.max(D.minSpeed, Math.pow(r, -D.exponent)));
+}
+function demandInfo(price, giftId) {
+  const sp = demandSpeed(price, giftId), sec = CONFIG.listingDemand.baseSec / sp;
+  const label = sp >= 1.6 ? 'Очень быстро' : sp >= 1.15 ? 'Быстро' : sp >= 0.85 ? 'Обычный спрос' : sp >= 0.5 ? 'Медленно' : 'Очень медленно';
+  const cls = sp >= 1.15 ? 'up' : sp >= 0.85 ? 'flat' : 'down';
+  return { sp, sec, label, cls, text: `${label}, покупатель придёт примерно через ${mmss(sec * 1000)}` };
+}
+function listingTick(now) {
+  const freeListed = S.listings.filter(l => { const it = S.items.find(i => i.uid === l.itemUid); return it && !it.dealId; });
+  const dt = Math.min(90, Math.max(0, (now - (S.lastTick || now)) / 1000));
+  S.lastTick = now;
+  if (!freeListed.length) { S.listWait = 0; S.listTarget = 0; return; }
+  const D = CONFIG.listingDemand;
+  if (!S.listTarget) S.listTarget = D.baseSec * rnd(D.jitter[0], D.jitter[1]);
+  const speeds = freeListed.map(l => demandSpeed(l.price, S.items.find(i => i.uid === l.itemUid).giftId));
+  S.listWait = (S.listWait || 0) + dt * Math.max(...speeds);
+  if (S.listWait < S.listTarget) return;
+  S.listWait = 0; S.listTarget = 0;
+  const idx = freeListed.indexOf(wpick(freeListed, l => speeds[freeListed.indexOf(l)]));
+  buyerCycle(S.items.find(i => i.uid === freeListed[idx].itemUid));
+}
+function buyerCycle(forced) {
+  const free = forced ? [forced] : freeItems().filter(i => !i.listed);   // выставленные подарки приходят по своему таймеру спроса
+  if (!free.length) return;                       // нечего покупать: покупатель не пишет
+  const busy = new Set(openDeals().map(d => d.buyerId));
+  let cands = BUYERS.filter(b => !busy.has(b.id));
+  if (!cands.length) return;
+  const fresh = cands.filter(b => b.id !== S.lastBuyerId);
+  if (fresh.length) cands = fresh;
+  const b = pick(cands); S.lastBuyerId = b.id;
+  const item = forced || pick(free);
+  const g = GBY[item.giftId], market = S.prices[g.id];
+  const listing = S.listings.find(l => l.itemUid === item.uid);
+  const maxPay = Math.max(1, Math.round(market * rnd(b.maxFrac[0], b.maxFrac[1])));
+  ensureBuyerChat(b);
+  let offer;
+  if (listing && listing.price <= maxPay) {
+    if (b.autoBuy && Math.random() < CONFIG.negotiation.listedAutoBuyChance) {
+      const chatId = 'buyer:' + b.id, p = listing.price;
+      addMsg(chatId, { from: 'in', kind: 'text', text: say(b, 'accept', { gift: gname(g), price: money(p) }) }, { toast: { title: b.name, text: `купил(а) ${g.name} за ${money(p)}` } });
+      sellItem(item, p, b.name);
+      addMsg(chatId, { from: 'sys', kind: 'sys', text: `Продано по объявлению: ${g.name} за ${money(p)}` });
+      return;
+    }
+    offer = listing.price;
+  } else {
+    offer = Math.min(maxPay, Math.max(1, Math.round(market * rnd(b.openFrac[0], b.openFrac[1]))));
+  }
+  const d = { id: uid('d'), buyerId: b.id, itemUid: item.uid, giftId: g.id, first: offer, offer, maxPay, rounds: 0,
+    status: 'open', currentMsg: null, reply: null, final: false, noHaggle: false, nudges: 0, createdAt: Date.now(), lastActivity: Date.now(), listed: !!listing };
+  S.deals[d.id] = d; item.dealId = d.id;
+  postOffer(d, 'open');
+}
+function dealAccept(id) {
+  const d = S.deals[id];
+  if (!d || d.status !== 'open' || !d.currentMsg || d.reply) return;
+  const item = S.items.find(i => i.uid === d.itemUid), b = BBY[d.buyerId], g = GBY[d.giftId], chatId = 'buyer:' + d.buyerId;
+  if (!item) { closeDeal(d, 'closed'); return commit(); }
+  const card = S.chats[chatId].msgs.find(x => x.id === d.currentMsg); if (card) card.state = 'sold';
+  const price = d.offer;
+  addMsg(chatId, { from: 'out', kind: 'text', text: `Согласен, ${money(price)}` });
+  sellItem(item, price, b.name);
+  d.status = 'sold'; d.currentMsg = null;
+  addMsg(chatId, { from: 'sys', kind: 'sys', text: `Продано: ${g.name} за ${money(price)}` });
+  S.queue.push({ at: Date.now() + ri(1, 3) * 1000, type: 'say', chatId, buyerId: b.id, kind: 'accept', giftId: g.id, price });
+  commit();
+}
+function dealDecline(id) {
+  const d = S.deals[id];
+  if (!d || d.status !== 'open' || !d.currentMsg || d.reply) return;
+  const b = BBY[d.buyerId], chatId = 'buyer:' + d.buyerId;
+  const card = S.chats[chatId].msgs.find(x => x.id === d.currentMsg); if (card) card.state = 'declined';
+  addMsg(chatId, { from: 'out', kind: 'text', text: pick(['Нет, спасибо', 'Отказываюсь', 'Не подходит']) });
+  closeDeal(d, 'declined');
+  S.queue.push({ at: Date.now() + ri(1, 4) * 1000, type: 'say', chatId, buyerId: b.id, kind: 'bye', giftId: d.giftId, price: d.offer });
+  commit();
+}
+function dealCounter(id, ask, final, note) {
+  const d = S.deals[id]; ask = Math.round(ask);
+  if (!d || d.status !== 'open' || !d.currentMsg || d.reply || d.noHaggle) return false;
+  if (!(ask > d.offer && ask <= 9999)) { toastNote('Цена должна быть выше предложения покупателя'); return false; }
+  const chatId = 'buyer:' + d.buyerId;
+  const card = S.chats[chatId].msgs.find(x => x.id === d.currentMsg); if (card) card.state = 'old';
+  d.rounds++; d.final = !!final; d.currentMsg = null;
+  addMsg(chatId, { from: 'out', kind: 'text', text: `Моя цена: ${money(ask)}${final ? '. ' + (note || 'Больше без торга') : ''}` });
+  d.reply = { at: Date.now() + ri(CONFIG.buyerReplyDelaySec[0], CONFIG.buyerReplyDelaySec[1]) * 1000, ask, final: !!final };
+  d.lastActivity = Date.now();
+  commit();
+  return true;
+}
+// цена для кнопки «Моя цена окончательная»: из объявления, а если подарок не выставлен, то рыночная.
+// Не ниже, чем уже предлагает покупатель (+1), чтобы кнопка была всегда доступна.
+function finalAsk(d) {
+  const l = S.listings.find(x => x.itemUid === d.itemUid);
+  return Math.max(l ? l.price : S.prices[d.giftId], d.offer + 1);
+}
+function finalChance(ask, market, offer) {
+  const diff = ask - market;
+  const byMarket = CONFIG.negotiation.finalAcceptByMarket.find(r => diff <= r.upTo).chance;
+  if (!(offer > 0)) return byMarket;
+  const ratio = ask / offer;
+  return Math.min(byMarket, CONFIG.negotiation.finalAcceptByOffer.find(r => ratio <= r.upTo).chance);
+}
+function buyerRespond(d) {
+  const b = BBY[d.buyerId], g = GBY[d.giftId], chatId = 'buyer:' + d.buyerId, N = CONFIG.negotiation;
+  const { ask, final } = d.reply; d.reply = null;
+  const item = S.items.find(i => i.uid === d.itemUid);
+  if (!item) { closeDeal(d, 'closed'); return; }
+  let outcome;
+  if (final) outcome = Math.random() < finalChance(ask, S.prices[d.giftId], d.offer) ? 'accept' : 'walk';
+  else if (ask <= d.maxPay) outcome = (b.instant || d.rounds >= b.patience || Math.random() < b.easy) ? 'accept' : 'counter';
+  else outcome = Math.random() < b.rejectProb ? 'walk' : 'counter';
+  if (outcome === 'accept') {
+    d.offer = ask;
+    addMsg(chatId, { from: 'in', kind: 'text', text: say(b, 'accept', dealVars(d, ask)) }, { toast: { title: b.name, text: `купил(а) ${g.name} за ${money(ask)}` } });
+    sellItem(item, ask, b.name);
+    d.status = 'sold'; d.currentMsg = null;
+    addMsg(chatId, { from: 'sys', kind: 'sys', text: `Продано: ${g.name} за ${money(ask)}` });
+  } else if (outcome === 'walk') {
+    addMsg(chatId, { from: 'in', kind: 'text', text: say(b, 'reject', dealVars(d, ask)) }, { toast: { title: b.name, text: 'отказался(лась) от сделки' } });
+    closeDeal(d, 'closed');
+    addMsg(chatId, { from: 'sys', kind: 'sys', text: 'Переговоры завершены' });
+  } else {
+    const last = d.rounds >= b.patience;
+    const hi = Math.min(d.maxPay, ask - 1);
+    if (last) d.noHaggle = true;
+    if (hi <= d.offer) postOffer(d, 'maxed');
+    else {
+      d.offer = last ? hi : d.offer + Math.max(1, Math.round((hi - d.offer) * rnd(.35, .7)));
+      postOffer(d, last ? 'maxed' : 'counter');
+    }
+  }
+}
+function maybeNudge(d, now) {
+  const N = CONFIG.nudge;
+  if (d.nudges >= N.max || now - d.lastActivity < N.afterSec * 1000 * (d.nudges + 1)) return;
+  const b = BBY[d.buyerId], chatId = 'buyer:' + d.buyerId;
+  d.nudges++; d.lastActivity = now;
+  if (!d.noHaggle && d.offer < d.maxPay && Math.random() < N.bumpChance) {
+    d.offer = Math.min(d.maxPay, d.offer + ri(1, 2));
+    postOffer(d, 'bump');
+  } else {
+    addMsg(chatId, { from: 'in', kind: 'text', text: say(b, 'nudge', dealVars(d, d.offer)) }, { toast: { title: b.name, text: 'ждёт вашего ответа' } });
+  }
+}
+function runQueued(q) {
+  if (q.type === 'say') {
+    const b = BBY[q.buyerId];
+    addMsg(q.chatId, { from: 'in', kind: 'text', text: say(b, q.kind, { gift: gname(GBY[q.giftId]), price: money(q.price) }) });
+  } else if (q.type === 'text') {
+    addMsg(q.chatId, { from: 'in', kind: 'text', text: q.text });
+  } else if (q.type === 'soffer') {
+    const now = Date.now(), g = GBY[q.giftId];
+    const o = { id: uid('o'), sellerId: q.sellerId, giftId: q.giftId, price: q.price, createdAt: now, expiresAt: now + CONFIG.sellerOfferTtlSec * 1000, status: 'active' };
+    S.offers[o.id] = o;
+    addMsg(q.chatId, { from: 'in', kind: 'soffer', offerId: o.id, text: `${g.name}: ${money(q.price)}` });
+  } else if (q.type === 'sellerSay') {
+    addMsg(q.chatId, { from: 'in', kind: 'text', text: pick(SBY[q.sellerId].thanks) });
+  }
+}
+
+/* ---- помощь игроку ---- */
+function cheapestAvailable() {
+  const act = Object.values(S.offers).filter(o => o.status === 'active').map(o => o.price);
+  return act.length ? Math.min(...act) : Math.min(...GIFTS.map(g => S.prices[g.id]));
+}
+const BONUS_TEXTS = [
+  { icon: '🎁', title: 'Небольшая помощь!', text: 'Похоже, сейчас у тебя непростой период на рынке. Мы подготовили небольшой бонус, чтобы ты мог продолжить торговлю!' },
+  { icon: '🍀', title: 'Удача возвращается', text: 'Даже лучшие торговцы иногда уходят в минус. Держи немного кружков, рынок ещё себя покажет.' },
+  { icon: '🦸', title: 'Кружки спешат на помощь', text: 'Кошелёк опустел, но игра не окончена. Забирай подкрепление и возвращайся на рынок.' },
+  { icon: '☕', title: 'Время для передышки', text: 'Выпей чаю, а мы пока подкинем тебе кружков. Следующая сделка будет удачнее.' },
+  { icon: '🚀', title: 'Новый старт', text: 'Каждый крупный торговец когда-то начинал с пустого кошелька. Вот тебе топливо для нового взлёта.' },
+  { icon: '🧸', title: 'Тебя не бросили', text: 'Медвежонок на витрине передаёт привет и немного кружков. Загляни к продавцам, у них есть чем заняться.' },
+  { icon: '🌧️', title: 'После дождя выходит солнце', text: 'Рынок бывает жестоким, но мы верим в твой талант. Это на следующую удачную сделку.' },
+  { icon: '🎲', title: 'Ещё один шанс', text: 'Колесо рынка крутится, и в этот раз оно остановилось на тебе. Бери кружки и пробуй снова.' },
+  { icon: '🕵️', title: 'Тайный благодетель', text: 'Кто-то из покупателей заметил, как ты старался, и оставил тебе немного кружков. Не подведи его.' },
+  { icon: '🧭', title: 'Курс на прибыль', text: 'Ты потерял ориентир, но компас у нас с собой. Вот немного кружков, чтобы найти выгодную сделку.' },
+  { icon: '🔥', title: 'Не сдавайся!', text: 'Настоящий торговец узнаётся по тому, как он возвращается. Держи бонус и покажи рынку, кто тут главный.' }
+];
+function checkBonus(now) {
+  const B = CONFIG.bonus, st = S.bonus;
+  if (!B.enabled) return;
+  const cheapest = cheapestAvailable();
+  const needs = S.balance < cheapest && S.items.length === 0;   // бонус только без подарков: с подарком можно заработать продажей
+  if (!needs) {
+    if (st.lowSince !== null) { st.lowSince = null; touch(); }
+    if (st.pending) { st.pending = null; touch(); }
+    return;
+  }
+  if (st.lowSince === null) { st.lowSince = now; touch(); }
+  if (st.pending) return;
+  const wait = B.stuckDelaySec * 1000;
+  if (now - st.lowSince < wait || now - st.lastAt < B.cooldownSec * 1000) return;
+  const need = cheapest - S.balance;
+  let k;
+  do { k = ri(0, BONUS_TEXTS.length - 1); } while (k === st.lastText && BONUS_TEXTS.length > 1);
+  st.lastText = k;
+  const amount = Math.max(need, Math.min(B.max, Math.max(B.min, need + B.extra) + ri(0, 3)));
+  st.pending = Object.assign({ amount }, BONUS_TEXTS[k]);
+  touch();
+}
+function claimBonus() {
+  const st = S.bonus;
+  if (!st.pending) return;
+  const a = st.pending.amount;
+  S.balance += a; addTx('bonus', a, null, 'Помощь');
+  st.pending = null; st.lastAt = Date.now(); st.lowSince = null;
+  commit();
+}
+
+/* ---- главный цикл ---- */
+function tick() {
+  const now = Date.now();
+  if (now >= S.next.price) { priceCycle(); S.next.price = now + CONFIG.intervals.priceSec * 1000; }
+  SELLERS.forEach(sl => { if (now >= S.next.sellers[sl.id]) { sellerCycle(sl); S.next.sellers[sl.id] = now + CONFIG.intervals.sellerSec * 1000; } });
+  if (now >= S.next.buyer) { buyerCycle(); S.next.buyer = now + CONFIG.intervals.buyerSec * 1000; }
+  Object.values(S.offers).forEach(o => { if (o.status === 'active' && now >= o.expiresAt) { o.status = 'expired'; touch(); } });
+  if (S.queue.length) {
+    const due = S.queue.filter(q => q.at <= now);
+    if (due.length) { S.queue = S.queue.filter(q => q.at > now); due.forEach(runQueued); }
+  }
+  openDeals().forEach(d => {
+    if (d.reply && now >= d.reply.at) buyerRespond(d);
+    else if (!d.reply && d.currentMsg) maybeNudge(d, now);
+  });
+  checkBonus(now);
+  cleanupChats(now);
+  listingTick(now);
+  if (dirty) commit(); else updateCountdowns();
+}
+function cleanupChats(now) {
+  Object.values(S.chats).forEach(c => {
+    if (c.kind !== 'buyer') return;
+    const alive = openDeals().some(d => d.buyerId === c.refId) || S.queue.some(q => q.chatId === c.id);
+    if (alive) { c.idleSince = null; return; }
+    if (!c.idleSince) { c.idleSince = now; touch(); return; }
+    if (now - c.idleSince < CONFIG.chatCleanupSec * 1000 || ui.chat === c.id) return;
+    delete S.chats[c.id];
+    Object.values(S.deals).forEach(d => { if (d.buyerId === c.refId && d.status !== 'open') delete S.deals[d.id]; });
+    touch();
+  });
+}
+function commit() { dirty = false; save(); renderAll(); }
+
+/* ===================== 4. ИНТЕРФЕЙС ===================== */
+const avatar = (inf, s) => `<div class="av" style="--h:${inf.hue};width:${s}px;height:${s}px;font-size:${Math.round(s * .4)}px">${esc(inf.av)}</div>`;
+const tile = (g, s) => `<div class="gt" style="--h:${g.hue};width:${s}px;height:${s}px;font-size:${Math.round(s * .55)}px">${g.icon}</div>`;
+const top = t => `<header class="top"><h1>${t}</h1><button class="chip" data-act="tab" data-id="balance">${coin}<b>${S.balance}</b></button></header>`;
+const lastDelta = id => { const h = S.history[id]; return h[h.length - 1].d || 0; };
+const deltaHtml = d => d > 0 ? `<span class="up">▲ +${d}</span>` : d < 0 ? `<span class="down">▼ ${d}</span>` : `<span class="flat">—</span>`;
+
+function spark(pts, w, h, full) {
+  const a = pts.slice(-30);
+  if (a.length < 2) a.unshift(a[0]);
+  const mn = Math.min(...a), mx = Math.max(...a), rng = mx - mn || 1, pad = full ? 8 : 3;
+  const xy = a.map((v, i) => [pad + i * (w - 2 * pad) / (a.length - 1), h - pad - (v - mn) / rng * (h - 2 * pad)]);
+  const col = a[a.length - 1] > a[0] ? 'var(--good)' : a[a.length - 1] < a[0] ? 'var(--bad)' : 'var(--muted)';
+  const line = xy.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = full ? `<polygon points="${pad},${h - pad} ${line} ${w - pad},${h - pad}" fill="${col}" opacity=".12"/>` : '';
+  const end = xy[xy.length - 1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="max-width:100%">${area}<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${line}"/><circle cx="${end[0]}" cy="${end[1]}" r="3" fill="${col}"/></svg>`;
+}
+
+/* ---- вкладки ---- */
+function renderView() {
+  const v = $('#view'), st = v.scrollTop;
+  const html = ui.tab === 'chats' ? viewChats() : ui.tab === 'balance' ? viewBalance() : viewProfile();
+  const changedTab = v.dataset.tab !== ui.tab;
+  if (changedTab || html !== ui.viewSig) {
+    v.innerHTML = html; ui.viewSig = html;
+    v.scrollTop = changedTab ? 0 : st;
+    if (changedTab) { v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
+  }
+  v.dataset.tab = ui.tab;
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.id === ui.tab));
+  $('#tabbar').style.setProperty('--i', ['chats', 'balance', 'profile'].indexOf(ui.tab));
+  document.querySelectorAll('#tabbar .badge').forEach(e => e.remove());
+  const un = Object.values(S.chats).reduce((a, c) => a + c.unread, 0);
+  if (un) $('#tabbar button').insertAdjacentHTML('beforeend', `<span class="badge">${un > 99 ? '99+' : un}</span>`);
+}
+function viewChats() {
+  const chats = Object.values(S.chats).sort((a, b) => (b.kind === 'market') - (a.kind === 'market') || b.lastTs - a.lastTs);
+  return top('Чаты') + chats.map(c => {
+    const inf = chatInfo(c), last = c.msgs[c.msgs.length - 1];
+    const prev = last ? (last.from === 'out' ? 'Вы: ' : '') + last.text : 'Нет сообщений';
+    return `<button class="crow" data-act="openChat" data-id="${c.id}">${avatar(inf, 52)}<div class="cmid"><div class="cname">${esc(inf.name)}${c.kind === 'market' ? '<span class="pin">закреплено</span>' : ''}</div><div class="cprev">${esc(prev)}</div></div><div class="cside"><span class="ctime">${last ? shortTime(last.ts) : ''}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></button>`;
+  }).join('');
+}
+function viewBalance() {
+  const f = ui.balFilter;
+  const tx = S.txs.filter(t => f === 'all' || t.type === f);
+  const recv = S.txs.filter(t => t.amount > 0 && t.type !== 'start').reduce((a, t) => a + t.amount, 0);
+  const spent = -S.txs.filter(t => t.amount < 0).reduce((a, t) => a + t.amount, 0);
+  const seg = [['all', 'Все'], ['market', 'Рынок'], ['buy', 'Покупки'], ['sell', 'История продаж'], ['bonus', 'Бонусы']].map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="balFilter" data-id="${k}">${n}</button>`).join('');
+  const profit = S.sales.reduce((a, x) => a + x.price - x.cost, 0);
+  const salesHtml = f !== 'sell' ? '' : (S.sales.length ? `<div class="sumcard"><div><small style="color:var(--muted)">Итог продаж (${S.sales.length})</small><div class="v ${profit > 0 ? 'pos' : profit < 0 ? 'neg' : ''}">${profit > 0 ? '+' : profit < 0 ? '−' : ''}${Math.abs(profit)}</div></div><div style="color:var(--muted);text-align:right">${profit >= 0 ? 'прибыль' : 'убыток'}</div></div>` + S.sales.map(x => {
+    const g = GBY[x.giftId], pr = x.price - x.cost;
+    return `<div class="sale"><div class="ti" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:var(--bg2)">${g.icon}</div><div class="tm"><div>${g.name} · ${esc(x.who)}</div><small>куплен за ${x.cost}, продан за ${x.price} · ${dayLabel(x.ts)}, ${hm(x.ts)}</small></div><div class="res"><b class="${pr > 0 ? 'pos' : pr < 0 ? 'neg' : ''}">${pr > 0 ? '+' : pr < 0 ? '−' : ''}${Math.abs(pr)}</b><small>${pr > 0 ? 'прибыль' : pr < 0 ? 'убыток' : 'в ноль'}</small></div></div>`;
+  }).join('') : '<div class="empty">Продаж пока нет. Здесь появится список со всей прибылью и убытком.</div>');
+  const rows = tx.map(t => {
+    const g = t.giftId ? GBY[t.giftId] : null;
+    const title = t.type === 'buy' ? `Покупка: ${g.name}` : t.type === 'sell' ? `Продажа: ${g.name}` : t.type === 'bonus' ? 'Бонус помощи' : 'Стартовый баланс';
+    const ic = g ? g.icon : t.type === 'bonus' ? '🎁' : '⭐';
+    return `<div class="trow"><div class="ti">${ic}</div><div class="tm"><div>${esc(title)}</div><small>${t.who ? esc(t.who) + ' · ' : ''}${dayLabel(t.ts)}, ${hm(t.ts)}</small></div><div class="${t.amount > 0 ? 'pos' : 'neg'}">${t.amount > 0 ? '+' : '−'}${Math.abs(t.amount)}</div></div>`;
+  }).join('') || '<div class="empty">Операций пока нет</div>';
+  const marketHtml = f !== 'market' ? '' : `<div class="sub" style="margin:10px 16px 2px;color:var(--muted)">Цены на подарки сейчас. Следующая проверка через <b data-next="price"></b></div>` +
+    GIFTS.slice().sort((a, b) => S.prices[a.id] - S.prices[b.id]).map(g => {
+      const pr = S.prices[g.id], h = S.history[g.id], first = h[0].p, tot = pr - first;
+      return `<div class="lrow" data-act="gift" data-id="${g.id}" style="cursor:pointer">${tile(g, 44)}<div class="tm"><b>${g.name}</b><br><small>${deltaHtml(lastDelta(g.id))}${h.length > 1 ? ' · с начала ' + (tot > 0 ? '+' : tot < 0 ? '−' : '') + Math.abs(tot) : ''}</small></div>${spark(h.map(x => x.p), 56, 26)}<div style="min-width:52px;text-align:right;font-weight:700;font-size:17px;display:flex;gap:5px;justify-content:flex-end;align-items:center">${pr} ${coin}</div></div>`;
+    }).join('');
+  const list = f === 'sell' ? salesHtml : f === 'market' ? marketHtml : rows;
+  return top('Баланс') + `<div class="hero"><small>Ваш баланс</small><div class="big">${coin}${S.balance}</div><small>${plF(S.balance, CONFIG.currency)}</small></div>
+    <div class="stats"><div class="stat"><small>Получено</small><b class="pos">+${recv}</b></div><div class="stat"><small>Потрачено</small><b class="neg">−${spent}</b></div><div class="stat"><small>Прибыль</small><b class="${profit > 0 ? 'pos' : profit < 0 ? 'neg' : ''}">${profit > 0 ? '+' : profit < 0 ? '−' : ''}${Math.abs(profit)}</b></div></div>
+    <div class="seg">${seg}</div>${list}`;
+}
+function viewProfile() {
+  const p = S.player, free = freeItems().length;
+  const items = S.items.map(i => {
+    const g = GBY[i.giftId];
+    const tag = i.dealId ? '<span class="tag">В переговорах</span>' : i.listed ? '<span class="tag">В продаже</span>' : '';
+    return `<button class="icard" data-act="itemOpen" data-id="${i.uid}">${tile(g, 54)}<b>${g.name}</b><small>куплен за ${i.cost}</small>${tag}</button>`;
+  }).join('');
+  const lst = S.listings.map(l => {
+    const it = S.items.find(i => i.uid === l.itemUid); if (!it) return '';
+    const g = GBY[it.giftId];
+    return `<div class="lrow">${tile(g, 40)}<div class="tm"><b>${g.name}</b> <span class="tag">В ПРОДАЖЕ</span><br><small>Цена: ${money(l.price)}${it.dealId ? ' · идут переговоры' : ' · ' + demandInfo(l.price, it.giftId).label.toLowerCase()}</small></div><button class="btn sm alt" data-act="unlist" data-id="${it.uid}">Снять</button></div>`;
+  }).join('');
+  return top('Профиль') + `<div class="pro">${avatar({ av: 'И', hue: 205 }, 84)}<h2>${esc(p.name)}</h2><p>@${esc(p.username)}</p></div>
+    <div class="stats"><div class="stat"><small>Подарков</small><b>${S.items.length}</b></div><div class="stat"><small>В продаже</small><b>${S.listings.length}</b></div><div class="stat"><small>Продано</small><b>${S.stats.sold}</b></div></div>
+    <button class="btn ${free ? '' : 'dis'}" data-act="listStart">Выставить подарок на продажу</button>
+    <div class="sec">Активные объявления</div>${lst || '<div class="empty">Нет активных объявлений</div>'}
+    <div class="sec">Мои подарки</div>${items ? `<div class="grid">${items}</div>` : '<div class="empty">Подарков пока нет. Загляните в чат продавца или в каталог рынка.</div>'}
+    <button class="btn alt" data-act="resetAsk">Начать заново</button>`;
+}
+
+/* ---- чат ---- */
+function renderChat() {
+  const L = $('#chatLayer');
+  if (!ui.chat) { L.hidden = true; ui.chatRendered = null; ui.chatSig = ''; return; }
+  const c = S.chats[ui.chat], inf = chatInfo(c);
+  const first = ui.chatRendered !== ui.chat;
+  if (first) { ui.seen = new Set(c.msgs.map(m => m.id)); ui.chatSig = ''; }
+  const deal = c.kind === 'buyer' ? Object.values(S.deals).filter(d => d.buyerId === c.refId).pop() : null;
+  const typing = !!(deal && deal.status === 'open' && deal.reply);
+  const stat = c.kind === 'market' ? 'канал · цены обновляются' : typing ? 'печатает…' : ((deal && deal.status === 'open') || c.kind === 'seller') ? 'в сети' : 'был(а) недавно';
+  let body = '', plain = '', lastDay = '';
+  c.msgs.forEach(m => {
+    const dl = dayLabel(m.ts);
+    const h = (dl !== lastDay ? `<div class="day"><span>${dl}</span></div>` : '') + msgHtml(m, c);
+    lastDay = dl; plain += h;
+    body += ui.seen.has(m.id) ? h : `<div class="new">${h}</div>`;
+  });
+  const typ = typing ? `<div class="row in new"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>` : '';
+  let foot = '';
+  if (c.kind === 'market') foot = `<span>Следующая проверка цен через <b data-next="price">${mmss(S.next.price - Date.now())}</b></span>`;
+  else if (c.kind === 'seller') foot = `<span>Новая подборка через <b data-next="s:${c.refId}">${mmss(S.next.sellers[c.refId] - Date.now())}</b></span>`;
+  else foot = deal && deal.status === 'open' ? '<span>Предложения бессрочные. Отвечайте, когда удобно.</span>' : '<span>Диалог завершён. Чат скоро исчезнет, а сделка сохранится в истории продаж.</span>';
+  const head = `<div class="chead"><button class="back" data-act="back">‹</button>${avatar(inf, 40)}<div><div class="nm">${esc(inf.name)}</div><small class="${typing ? 'typ' : ''}">${stat}</small></div></div>`;
+  const sig = (head + plain + typ + foot).replace(/(data-(?:exp|next)="[^"]*">)[\d:]+/g, '$1');
+  if (!first && !L.hidden && sig === ui.chatSig) return;
+  ui.chatSig = sig; ui.chatRendered = ui.chat;
+  const prevL = (L.hidden || first) ? null : $('.msgs', L);
+  const atBottom = !prevL || prevL.scrollHeight - prevL.scrollTop - prevL.clientHeight < 90;
+  const prevTop = prevL ? prevL.scrollTop : 0;
+  const hadNew = c.msgs.some(m => !ui.seen.has(m.id)) || (typing && prevL);
+  L.hidden = false; L.classList.remove('out');
+  L.innerHTML = `${head}<div class="msgs">${body}${typ}</div><div class="cfoot">${foot}</div>`;
+  const msgs = $('.msgs', L);
+  if (!prevL) msgs.scrollTop = msgs.scrollHeight;
+  else if (atBottom) { msgs.scrollTop = prevTop; msgs.scrollTo({ top: msgs.scrollHeight, behavior: hadNew ? 'smooth' : 'auto' }); }
+  else msgs.scrollTop = prevTop;
+  c.msgs.forEach(m => ui.seen.add(m.id));
+}
+function msgHtml(m, c) {
+  const t = `<time>${hm(m.ts)}</time>`;
+  if (m.kind === 'sys') return `<div class="sys"><span>${esc(m.text)}</span></div>`;
+  if (m.kind === 'text') return `<div class="row ${m.from}"><div class="bubble">${esc(m.text)}${t}</div></div>`;
+  if (m.kind === 'price') {
+    const g = GBY[m.giftId];
+    return `<div class="row in"><div class="bubble"><div class="ocard" data-act="gift" data-id="${g.id}" style="cursor:pointer">${tile(g, 40)}<div class="oc"><b>${g.name}</b><small>История цены ›</small></div><div class="pr">${m.fromP} → ${m.toP}</div></div><div class="ost">${deltaHtml(m.d)}</div>${t}</div></div>`;
+  }
+  if (m.kind === 'soffer') {
+    const o = S.offers[m.offerId]; if (!o) return '';
+    const g = GBY[o.giftId], sl = SBY[o.sellerId];
+    const st = o.status === 'active' ? `Осталось <b data-exp="${o.expiresAt}">${mmss(o.expiresAt - Date.now())}</b>` : o.status === 'bought' ? '✓ Куплено вами' : 'Предложение истекло';
+    const kb = o.status === 'active' ? `<div class="kb"><button class="${S.balance < o.price ? 'dim' : ''}" data-act="buy" data-id="${o.id}">Купить за ${o.price}</button></div>` : '';
+    return `<div class="row in"><div class="bubble"><div class="ocard">${tile(g, 44)}<div class="oc"><b>${g.name}</b><small>${esc(sl.name)}</small></div><div class="pr">${o.price} ${coin}</div></div><div class="ost ${o.status === 'bought' ? 'ok' : ''}">${st}</div>${t}</div></div>${kb}`;
+  }
+  if (m.kind === 'boffer') {
+    const d = S.deals[m.dealId]; if (!d) return '';
+    const g = GBY[d.giftId], active = m.state === 'active' && d.status === 'open' && d.currentMsg === m.id;
+    const lab = { active: '', old: 'Вы ответили встречной ценой', sold: '✓ Продано', declined: 'Отклонено' }[m.state] || '';
+    const kb = active ? `<div class="kb"><button data-act="dealAccept" data-id="${d.id}">✅ Принять</button><button data-act="dealDecline" data-id="${d.id}">❌ Отклонить</button>${d.noHaggle ? '' : `<button data-act="dealCounter" data-id="${d.id}">💬 Своя цена</button><button class="wide" data-act="dealFinal" data-id="${d.id}">🔒 Моя цена окончательная · ${finalAsk(d)}</button>`}</div>` : '';
+    return `<div class="row in"><div class="bubble">${esc(m.text)}<div class="ocard">${tile(g, 40)}<div class="oc"><b>${g.name}</b><small>${d.listed ? 'по вашему объявлению' : 'ваш подарок'}</small></div><div class="pr">${m.price} ${coin}</div></div>${lab ? `<div class="ost ${m.state === 'sold' ? 'ok' : ''}">${lab}</div>` : ''}${t}</div></div>${kb}`;
+  }
+  return '';
+}
+function updateCountdowns() {
+  const now = Date.now();
+  document.querySelectorAll('[data-exp]').forEach(e => { e.textContent = mmss(+e.dataset.exp - now); });
+  document.querySelectorAll('[data-next]').forEach(e => { const k = e.dataset.next; e.textContent = mmss((k.startsWith('s:') ? S.next.sellers[k.slice(2)] : S.next[k]) - now); });
+}
+
+/* ---- окна (шторки) ---- */
+function openSheet(type, data) {
+  const L = $('#sheetLayer'), wasOpen = !L.hidden && !L.classList.contains('closing');
+  ui.sheet = { type, data };
+  L.classList.remove('closing');
+  if (!wasOpen) { L.classList.add('opening'); clearTimeout(openSheet.t); openSheet.t = setTimeout(() => L.classList.remove('opening'), 450); }
+  renderSheet();
+}
+function closeSheet() {
+  const L = $('#sheetLayer');
+  if (L.hidden) { ui.sheet = null; return; }
+  ui.sheet = null; L.classList.remove('opening'); L.classList.add('closing');
+  clearTimeout(closeSheet.t);
+  closeSheet.t = setTimeout(() => { if (!ui.sheet) { L.hidden = true; L.classList.remove('closing'); } }, 230);
+}
+function renderSheet() {
+  const L = $('#sheetLayer'); if (!ui.sheet) { L.hidden = true; return; }
+  const { type, data } = ui.sheet, prev = $('.sheet', L), st = prev ? prev.scrollTop : 0;
+  const html = type === 'gift' ? giftHtml(data) : type === 'listed' ? listedHtml(data) : type === 'item' ? itemHtml(data) : type === 'pick' ? pickHtml() : type === 'price' ? priceHtml(data) : type === 'counter' ? counterHtml(data) : type === 'reset' ? resetHtml() : '';
+  if (!html) return closeSheet();
+  L.hidden = false;
+  L.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
+  $('.sheet', L).scrollTop = st;
+  const data2 = ui.sheet.data;
+  if (type === 'price') wireSlider('lp', 1, data2.hi, data2.start, v => { $('#lp-sum').textContent = money(v); $('#lp-prc').textContent = v; const di = demandInfo(v, data2.giftId); const e = $('#lp-dem'); e.innerHTML = `Спрос: <span class="${di.cls}">${di.text}</span>`; });
+  if (type === 'counter') wireSlider('cs', data2.lo, data2.hi, data2.start, v => {
+    const data = data2;
+    $('#cs-your').textContent = money(v);
+    const h = $('#cs-hint'); const low = v < data.cost;
+    h.textContent = low ? 'Ниже цены, за которую вы купили подарок: продадите в убыток' : 'Рынок сейчас: ' + money(S.prices[data.giftId]);
+    h.className = 'hint' + (low ? ' warn' : '');
+  });
+}
+function giftHtml(id) {
+  const g = GBY[id], h = S.history[id], p = S.prices[id];
+  const rows = h.slice().reverse().slice(0, 10).map((e, i, a) => `<div class="trow"><div class="tm"><small>${dayLabel(e.t)}, ${hm(e.t)}</small></div><div>${i === a.length - 1 && h.length <= 10 ? 'Стартовая цена ' + e.p : (e.p - e.d) + ' → ' + e.p}</div><div style="min-width:54px;text-align:right">${deltaHtml(e.d)}</div></div>`).join('');
+  return `<div class="lrow">${tile(g, 52)}<div class="tm"><b style="font-size:18px">${g.name}</b><br><small>${money(p)} ${deltaHtml(lastDelta(id))}</small></div></div>
+    <div style="padding:6px 16px">${spark(h.map(x => x.p), 420, 110, true)}</div>
+    <div class="hint" style="padding-top:8px">Купить подарок можно только у продавцов в чатах.</div>
+    <div class="sec">История цены</div>${rows}`;
+}
+function itemHtml(uidv) {
+  const it = S.items.find(i => i.uid === uidv); if (!it) return '';
+  const g = GBY[it.giftId], p = S.prices[g.id], diff = p - it.cost;
+  const l = S.listings.find(x => x.itemUid === uidv);
+  let act;
+  if (it.dealId) act = `<button class="btn" data-act="openDealChat" data-id="${it.dealId}">Открыть переговоры</button>`;
+  else if (it.listed) act = `<div class="sub">В продаже за ${money(l.price)}</div><button class="btn alt" data-act="unlist" data-id="${uidv}">Снять с продажи</button>`;
+  else act = `<button class="btn" data-act="listItem" data-id="${uidv}">Выставить на продажу</button>`;
+  return `<div class="pro" style="padding-top:6px">${tile(g, 76)}<h2>${g.name}</h2><p>куплен за ${money(it.cost)} · ${esc(it.from)}</p></div>
+    <div class="tiles"><div class="stat"><small>Рынок сейчас</small><b>${money(p)}</b></div><div class="stat"><small>Разница</small><b class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">${diff > 0 ? '+' : ''}${diff}</b></div></div>${act}`;
+}
+function pickHtml() {
+  const f = freeItems();
+  return `<h3>Выберите подарок</h3>` + (f.map(i => { const g = GBY[i.giftId]; return `<button class="lrow" style="width:100%;text-align:left" data-act="listItem" data-id="${i.uid}">${tile(g, 40)}<div class="tm"><b>${g.name}</b><br><small>рынок ${money(S.prices[g.id])}</small></div></button>`; }).join('') || '<div class="empty">Нет свободных подарков</div>');
+}
+function sliderBlock(p, lo, hi, start) {
+  return `<input class="range" id="${p}-range" type="range" min="${lo}" max="${hi}" value="${start}"><div class="numrow"><button data-act="step" data-p="${p}" data-v="-1">−</button><input type="number" id="${p}-num" min="${lo}" max="9999" value="${start}"><button data-act="step" data-p="${p}" data-v="1">+</button></div>`;
+}
+function priceHtml(uidv) {
+  const it = S.items.find(i => i.uid === uidv); if (!it) return '';
+  const g = GBY[it.giftId], m = S.prices[g.id], hi = Math.max(m * 3, m + 15);
+  ui.sheet.data = { uid: uidv, hi, start: m, giftId: g.id };
+  return `<h3>Объявление о продаже</h3><div class="lrow">${tile(g, 44)}<div class="tm"><b>${g.name}</b><br><small>Рынок: ${money(m)} · куплен за ${it.cost}</small></div></div>
+    ${sliderBlock('lp', 1, hi, m)}<div class="sec">Так увидят покупатели</div>
+    <div class="prevbox"><div class="bubble" style="max-width:100%"><div class="ocard">${tile(g, 44)}<div class="oc"><b>${g.name}</b><small>${esc(S.player.name)} · @${esc(S.player.username)}</small></div><div class="pr"><span id="lp-prc">${m}</span> ${coin}</div></div><div class="ost ok">В продаже</div></div></div>
+    <div class="hint">Вы разместите объявление: <b id="lp-sum">${money(m)}</b></div>
+    <div class="hint" id="lp-dem" style="padding-top:4px"></div><button class="btn" data-act="listConfirm" data-id="${uidv}">Подтвердить размещение</button>`;
+}
+function counterHtml(did) {
+  const d = S.deals[did]; if (!d || d.status !== 'open' || !d.currentMsg) return '';
+  const it = S.items.find(i => i.uid === d.itemUid); if (!it) return '';
+  const m = S.prices[d.giftId], lo = d.offer + 1, hi = Math.max(Math.round(m * 2), d.offer + 10), start = Math.min(hi, Math.max(lo, m));
+  ui.sheet.data = { id: did, lo, hi, start, cost: it.cost, giftId: d.giftId };
+  return `<h3>Ваша цена</h3><div class="sub">${GBY[d.giftId].name} · ${esc(BBY[d.buyerId].name)}</div>
+    <div class="tiles"><div class="stat"><small>Первое предложение</small><b>${money(d.first)}</b></div><div class="stat"><small>Сейчас предлагают</small><b>${money(d.offer)}</b></div><div class="stat"><small>Ваша цена</small><b id="cs-your">${money(start)}</b></div><div class="stat"><small>Ваш минимум (цена покупки)</small><b>${money(it.cost)}</b></div></div>
+    ${sliderBlock('cs', lo, hi, start)}<div class="hint" id="cs-hint"></div>
+    <label class="tog"><input type="checkbox" id="cs-final"><span><b>Больше без торга</b><br><small style="color:var(--muted)">Покупатель не сможет торговаться. Но может согласиться или уйти.</small></span></label>
+    <button class="btn" data-act="csSend" data-id="${did}">Отправить цену</button>`;
+}
+function listedHtml(uidv) {
+  const it = S.items.find(i => i.uid === uidv), l = S.listings.find(x => x.itemUid === uidv);
+  if (!it || !l) return '';
+  const g = GBY[it.giftId];
+  return `<div class="okmark">✓</div><h3>Объявление размещено</h3>
+    <div class="prevbox"><div class="bubble" style="max-width:100%"><div class="ocard">${tile(g, 44)}<div class="oc"><b>${g.name}</b><small>${esc(S.player.name)} · @${esc(S.player.username)}</small></div><div class="pr">${l.price} ${coin}</div></div><div class="ost ok">В продаже</div></div></div>
+    <div class="sub">Покупатели увидят его и сами напишут вам в личные сообщения. Объявление всегда доступно в профиле, в разделе «Активные объявления».</div>
+    <button class="btn" data-act="closeSheet">Готово</button><button class="btn alt" data-act="toProfile">Открыть профиль</button>`;
+}
+function resetHtml() {
+  return `<h3>Начать заново?</h3><div class="sub">Баланс, подарки и переписки будут удалены.</div><button class="btn" style="background:var(--bad);color:#fff" data-act="resetDo">Да, начать заново</button><button class="btn alt" data-act="closeSheet">Отмена</button>`;
+}
+function wireSlider(p, lo, hi, start, onChange) {
+  const r = $('#' + p + '-range'), n = $('#' + p + '-num');
+  const upd = v => { onChange(v); };
+  r.oninput = () => { n.value = r.value; upd(+r.value); };
+  n.oninput = () => { const v = Math.round(+n.value); if (v >= 1) { r.value = Math.min(Math.max(v, lo), hi); upd(v); } };
+  n.onchange = () => { const v = Math.min(9999, Math.max(lo, Math.round(+n.value) || lo)); n.value = v; r.value = Math.min(v, hi); upd(v); };
+  upd(start);
+}
+
+/* ---- уведомления и бонус ---- */
+function pushToast(t) {
+  const box = $('#toasts');
+  while (box.children.length >= 3) box.firstChild.remove();
+  const el = document.createElement('button');
+  el.className = 'toast';
+  const inf = t.chatId ? chatInfo(S.chats[t.chatId]) : null;
+  el.innerHTML = `${inf ? avatar(inf, 38) : ''}<div><b>${esc(t.title)}</b><span>${esc(t.text)}</span></div>`;
+  el.onclick = () => { el.remove(); if (t.chatId) openChat(t.chatId); };
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+const toastNote = text => pushToast({ title: text, text: '' });
+function renderBonus() {
+  const L = $('#bonusLayer'), p = S.bonus.pending;
+  if (!p) { L.hidden = true; return; }
+  if (!L.hidden) return;
+  L.hidden = false;
+  L.innerHTML = `<div class="bcard"><div class="gift">${p.icon || BONUS_TEXTS[0].icon}</div><h2>${esc(p.title || BONUS_TEXTS[0].title)}</h2><p>${esc(p.text || BONUS_TEXTS[0].text)}</p><div class="amt">+${p.amount} ${coin}</div><button class="btn" data-act="bonusClaim">Забрать бонус</button></div>`;
+}
+function renderAll() {
+  renderView();
+  renderChat();
+  if (ui.sheet && ui.sheet.type === 'gift') renderSheet();
+  renderBonus();
+  updateCountdowns();
+}
+
+/* ===================== 5. ДЕЙСТВИЯ И ЗАПУСК ===================== */
+function openChat(id) {
+  if (!S.chats[id]) return;
+  closeSheet();
+  ui.chat = id; ui.tab = 'chats';
+  S.chats[id].unread = 0;
+  commit();
+}
+function readNum(p, lo) { return Math.min(9999, Math.max(lo, Math.round(+$('#' + p + '-num').value) || lo)); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  // кнопка внутри строки каталога не должна открывать строку
+  if (act === 'gift' && e.target.closest('[data-act="buyMarket"]')) return;
+  switch (act) {
+    case 'tab': ui.tab = id; ui.chat = null; commit(); break;
+    case 'openChat': openChat(id); break;
+    case 'back': {
+      const L = $('#chatLayer'); L.classList.add('out');
+      setTimeout(() => { L.classList.remove('out'); ui.chat = null; commit(); }, 150);
+      break;
+    }
+    case 'buy': buyOffer(id); break;
+    case 'dealAccept': dealAccept(id); break;
+    case 'dealDecline': dealDecline(id); break;
+    case 'dealCounter': openSheet('counter', id); break;
+    case 'dealFinal': {
+      const d = S.deals[id];
+      if (d) dealCounter(id, finalAsk(d), true, 'Цена окончательная');
+      break;
+    }
+    case 'csSend': {
+      const d = S.deals[id];
+      if (!d) return closeSheet();
+      const ask = readNum('cs', d.offer + 1), fin = $('#cs-final').checked;
+      closeSheet();
+      dealCounter(id, ask, fin);
+      break;
+    }
+    case 'gift': openSheet('gift', id); break;
+    case 'closeSheet': closeSheet(); break;
+    case 'toProfile': closeSheet(); ui.tab = 'profile'; ui.chat = null; commit(); break;
+    case 'balFilter': ui.balFilter = id; commit(); break;
+    case 'itemOpen': openSheet('item', id); break;
+    case 'listStart': if (freeItems().length) openSheet('pick'); else toastNote('Нет свободных подарков'); break;
+    case 'listItem': {
+      const it = S.items.find(i => i.uid === id);
+      if (!it || it.dealId || it.listed) { closeSheet(); toastNote('Подарок сейчас недоступен'); break; }
+      openSheet('price', id); break;
+    }
+    case 'listConfirm': {
+      const p = readNum('lp', 1);
+      closeSheet();
+      if (createListing(id, p)) { openSheet('listed', id); pushToast({ title: 'Объявление размещено', text: GBY[(S.items.find(i => i.uid === id) || {}).giftId || 'bear'].name + ' · ' + money(p) }); }
+      else toastNote('Не удалось разместить объявление');
+      break;
+    }
+    case 'unlist': cancelListing(id); closeSheet(); break;
+    case 'openDealChat': { const d = S.deals[id]; if (d) openChat('buyer:' + d.buyerId); break; }
+    case 'step': {
+      const n = $('#' + el.dataset.p + '-num'), lo = +n.min || 1;
+      n.value = Math.min(9999, Math.max(lo, (+n.value || lo) + (+el.dataset.v)));
+      n.dispatchEvent(new Event('change'));
+      break;
+    }
+    case 'bonusClaim': claimBonus(); break;
+    case 'resetAsk': openSheet('reset'); break;
+    case 'resetDo':
+      S = freshState(); seedChats();
+      ui.tab = 'profile'; ui.chat = null; closeSheet();
+      $('#bonusLayer').hidden = true; $('#toasts').innerHTML = '';
+      commit(); break;
+  }
+});
+$('#sheetLayer').addEventListener('click', e => { if (e.target.id === 'sheetLayer') closeSheet(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+window.addEventListener('beforeunload', save);
+
+
+/* ---- режим приложения: манифест создаётся на лету ---- */
+try {
+  const man = { name: 'Телегром Симулятор', short_name: 'Телегром', display: 'standalone', orientation: 'portrait',
+    start_url: location.href.split('#')[0], scope: location.href.replace(/[^/]*$/, ''), background_color: '#17212b', theme_color: '#2c8fe8',
+    icons: [{ src: document.querySelector('link[rel=icon]').href, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }] };
+  const l = document.createElement('link'); l.rel = 'manifest';
+  l.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' }));
+  document.head.appendChild(l);
+} catch (e) {}
+
+S = load();
+if (!S) { S = freshState(); seedChats(); }
+renderAll();
+setInterval(tick, 300);
+tick();
+window.__telegrom = { get state() { return S; }, tick, CONFIG, finalChance }; // для отладки в консоли
+})();
+</script>
+</body>
+</html>
